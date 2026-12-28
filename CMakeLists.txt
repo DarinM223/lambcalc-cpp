@@ -1,9 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(lambcalc-cpp)
 
-list(APPEND CMAKE_PREFIX_PATH "${LLVM_DIR}/lib/cmake/llvm/")
-
-find_package(LLVM CONFIG)
+find_package(LLVM 19.1 CONFIG REQUIRED)
 
 include_directories(SYSTEM ${LLVM_INCLUDE_DIRS})
 
@@ -22,10 +20,13 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest googlebenchmark)
 
-add_compile_options("-Wall" "-Wextra" "-Werror" "-Wpedantic" "$<$<CONFIG:Release>:-save-temps;-O2>" "$<$<CONFIG:Debug>:-g;-fsanitize=address,leak,undefined>")
+add_compile_options("-Wall" "-Wextra" "-Wpedantic" "-Werror=invalid-pch" "$<$<CONFIG:Release>:-O2>" "$<$<CONFIG:Debug>:-g;-fsanitize=address,leak,undefined>")
 add_link_options("$<$<CONFIG:Debug>:-g;-fsanitize=address,leak,undefined>")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_EXTENSIONS ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_CXX_MODULE_STD OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 include_directories(include/)
 
@@ -54,8 +55,32 @@ file(
     test/arena.cpp
 )
 
+set(LAMBCALC_PRECOMPILE_HEADERS
+    <algorithm>
+    <cassert>
+    <concepts>
+    <cstddef>
+    <cstdint>
+    <deque>
+    <functional>
+    <iostream>
+    <memory>
+    <new>
+    <optional>
+    <queue>
+    <set>
+    <sstream>
+    <stack>
+    <string>
+    <unordered_map>
+    <utility>
+    <variant>
+    <vector>
+)
+
 add_library(lambcalc-lib ${SOURCES})
 target_compile_features(lambcalc-lib PUBLIC cxx_std_23)
+target_precompile_headers(lambcalc-lib PRIVATE ${LAMBCALC_PRECOMPILE_HEADERS})
 
 add_executable(lambcalc src/main.cpp)
 target_link_libraries(lambcalc PRIVATE LLVM lambcalc-lib)
@@ -70,6 +95,7 @@ enable_testing()
 add_executable(lambcalc-test ${TEST_SOURCES})
 target_link_libraries(lambcalc-test PRIVATE LLVM lambcalc-lib gtest_main gmock_main)
 target_compile_features(lambcalc-test PUBLIC cxx_std_23)
+target_precompile_headers(lambcalc-test REUSE_FROM lambcalc-lib)
 
 include(GoogleTest)
 gtest_discover_tests(lambcalc-test)

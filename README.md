@@ -20,8 +20,8 @@ It is similar to these projects in [Smalltalk](https://github.com/DarinM223/lamb
 To build the project, run:
 
 ```
-cmake -DCMAKE_BUILD_TYPE=Release .
-make
+cmake -DCMAKE_BUILD_TYPE=Release -G Ninja .
+ninja
 ```
 
 LLVM 19 is required to be installed and accessible in the PATH, and the C++ compiler must support C++23.
